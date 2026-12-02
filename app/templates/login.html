@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Sign in · FreezeTag{% endblock %}
+{% block content %}
+<div class="card mx-auto" style="max-width: 380px">
+  <div class="card-body">
+    <h1 class="h4 mb-3">Sign in</h1>
+    <form method="post">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="mb-3">
+        <label class="form-label" for="username">Username</label>
+        <input class="form-control" id="username" name="username" autocomplete="username" required autofocus
+               value="{{ request.form.get('username', '') }}">
+      </div>
+      <div class="mb-3">
+        <label class="form-label" for="password">Password</label>
+        <input class="form-control" id="password" name="password" type="password" autocomplete="current-password" required>
+      </div>
+      <button class="btn btn-primary w-100">Sign in</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

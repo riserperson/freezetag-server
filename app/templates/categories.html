@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Categories · FreezeTag{% endblock %}
+{% block content %}
+<h1 class="h3 mb-3">Categories</h1>
+<form method="post" action="{{ url_for('web.create_category') }}" class="d-flex gap-2 mb-4">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <input class="form-control" name="name" placeholder="New category, e.g. Vegetables" required aria-label="New category name">
+  <button class="btn btn-primary text-nowrap"><i class="bi bi-plus-lg"></i> Add</button>
+</form>
+
+{% if not categories %}<p class="text-body-secondary">No categories yet.</p>{% endif %}
+<ul class="list-group">
+{% for c in categories %}
+  <li class="list-group-item item-row">
+    <form method="post" action="{{ url_for('web.rename_category', category_id=c.id) }}" class="grow d-flex gap-2">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input class="form-control form-control-sm" name="name" value="{{ c.name }}" required aria-label="Name">
+      <button class="btn btn-sm btn-outline-secondary">Rename</button>
+    </form>
+    <span class="text-body-secondary small text-nowrap">{{ counts.get(c.id, 0) }} in freezer</span>
+    <form method="post" action="{{ url_for('web.delete_category', category_id=c.id) }}"
+          onsubmit="return confirm('Delete {{ c.name|e }}? Its items stay, with no category.')">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button class="btn btn-sm btn-outline-danger" title="Delete"><i class="bi bi-trash"></i><span class="visually-hidden">Delete</span></button>
+    </form>
+  </li>
+{% endfor %}
+</ul>
+{% endblock %}

@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Taken out · FreezeTag{% endblock %}
+{% block content %}
+<h1 class="h3 mb-3">Taken out recently</h1>
+{% if not items %}<p class="text-body-secondary">Nothing has been taken out yet.</p>{% endif %}
+<ul class="list-group">
+{% for item in items %}
+  <li class="list-group-item item-row">
+    <div class="grow">
+      <div class="fw-semibold text-truncate"><a class="link-body-emphasis" href="{{ url_for('web.edit_item', item_id=item.id) }}">{{ item.product.name }}</a></div>
+      <div class="small text-body-secondary">Out {{ item.removed_at.strftime('%b %-d, %Y') }} · in since {{ item.added_at.strftime('%b %-d, %Y') }}{% if item.tag %} · tag <span class="tag">{{ item.tag }}</span>{% endif %}</div>
+    </div>
+    <form method="post" action="{{ url_for('web.restore_item', item_id=item.id) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="next" value="{{ url_for('web.history') }}">
+      <button class="btn btn-sm btn-outline-success"><i class="bi bi-arrow-counterclockwise"></i> Put back</button>
+    </form>
+  </li>
+{% endfor %}
+</ul>
+{% endblock %}

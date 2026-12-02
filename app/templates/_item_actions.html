@@ -1,0 +1,9 @@
+{# Buttons for one item. Expects `item`. #}
+<div class="d-flex gap-1 flex-shrink-0">
+  <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('web.edit_item', item_id=item.id) }}" title="Edit"><i class="bi bi-pencil"></i><span class="visually-hidden">Edit</span></a>
+  <form method="post" action="{{ url_for('web.remove_item', item_id=item.id) }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="next" value="{{ request.full_path }}">
+    <button class="btn btn-sm btn-outline-primary" title="Take out"><i class="bi bi-box-arrow-up-right"></i> Take out</button>
+  </form>
+</div>

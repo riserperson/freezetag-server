@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}Dish cards · FreezeTag{% endblock %}
+{% block content %}
+<style>
+  .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 3.5in), 1fr)); gap: .5rem; }
+  .dish-card { border: 1px dashed #999; border-radius: .25rem; padding: .5rem .75rem; background: #fff;
+               break-inside: avoid; text-align: center; }
+  .dish-card .name { font-weight: 700; font-size: 1.25rem; line-height: 1.2; }
+  .dish-card img { width: 100%; max-width: 3in; height: auto; }
+  /* Printed: 4 across, about 40 to a Letter page. Barcodes print at their real
+     size (about 1.2in wide), which USB scanners read easily. */
+  @page { size: letter; margin: .4in; }
+  @media print {
+    main.container { max-width: none !important; padding: 0 !important; }
+    .cards { grid-template-columns: repeat(4, 1fr); gap: 0; border: 1px dashed #999; border-width: 1px 0 0 1px; }
+    .dish-card { border-radius: 0; border-width: 0 1px 1px 0; padding: .08in .05in .04in; }
+    .dish-card .name { font-size: 9pt; line-height: 1.15; }
+    .dish-card img { width: auto; max-width: 100%; }
+    .dish-card .actions { display: none; }
+  }
+</style>
+<div class="no-print">
+  <h1 class="h3 mb-2">Dish cards</h1>
+  <p class="text-body-secondary">For homemade food with no barcode. Print these, cut them out and keep them
+    by the freezer. At the freezer, tap a new sticker and scan the dish's card instead of a package barcode.
+    Renaming a dish keeps its card working.</p>
+  <form method="post" class="d-flex gap-2 mb-3">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input class="form-control" name="name" placeholder="Dish, e.g. Beef stew" required aria-label="Dish name">
+    <button class="btn btn-primary text-nowrap"><i class="bi bi-plus-lg"></i> Make card</button>
+  </form>
+  <details class="mb-3">
+    <summary>Import a list from a CSV file</summary>
+    <p class="small text-body-secondary mt-2 mb-2">Headings in the first row: <code>name</code>, and optionally
+      <code>category</code>. One row per dish. Dishes that already have a card are kept as they are.</p>
+    <form method="post" action="{{ url_for('web.import_cards') }}" enctype="multipart/form-data" class="d-flex gap-2">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input class="form-control" type="file" name="file" accept=".csv,text/csv" required aria-label="CSV file">
+      <button class="btn btn-outline-primary text-nowrap"><i class="bi bi-upload"></i> Import</button>
+    </form>
+  </details>
+  {% if products %}
+  <button class="btn btn-outline-secondary mb-3" onclick="window.print()"><i class="bi bi-printer"></i> Print cards</button>
+  {% else %}
+  <p class="text-body-secondary">No cards yet.</p>
+  {% endif %}
+</div>
+<div class="cards">
+{% for p in products %}
+  <div class="dish-card">
+    <div class="name">{{ p.name }}</div>
+    <img src="{{ url_for('web.card_barcode', product_id=p.id) }}" alt="Barcode {{ p.barcode }}">
+    <form method="post" action="{{ url_for('web.delete_card', product_id=p.id) }}" class="actions"
+          onsubmit="return confirm('Remove the card for {{ p.name|e }}? The printed card will stop working.')">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button class="btn btn-sm btn-link text-danger">Remove card</button>
+    </form>
+  </div>
+{% endfor %}
+</div>
+{% endblock %}

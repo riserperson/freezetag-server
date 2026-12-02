@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+{% set editing = item is not none %}
+{% block title %}{{ "Edit item" if editing else "Add item" }} · FreezeTag{% endblock %}
+{% block content %}
+<h1 class="h3 mb-3">{{ "Edit " ~ item.product.name if editing else "Add an item" }}</h1>
+{% if not editing %}
+<p class="text-body-secondary">For things without a sticker. Stickered items go in at the freezer by tapping the reader.</p>
+{% endif %}
+
+{% macro val(field, current='') -%}{{ form.get(field, current) if form else current }}{%- endmacro %}
+{% if editing %}
+  {% set cur_cat = (form.get('category_id') if form.get('category_id') else (item.product.category_id or ''))|string %}
+{% else %}
+  {% set cur_cat = (form.get('category_id') or '')|string %}
+{% endif %}
+
+<form method="post" class="card card-body">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+  {% if editing %}
+    <p class="text-body-secondary small mb-3">
+      {% if item.product.barcode %}Barcode {{ item.product.barcode }} · {% endif %}Added {{ item.added_at.strftime('%b %-d, %Y') }}{% if item.added_by %} by {{ item.added_by.username }}{% endif %}
+      {% if not item.in_freezer %} · <strong>taken out {{ item.removed_at.strftime('%b %-d, %Y') }}</strong>{% endif %}
+    </p>
+  {% endif %}
+
+  <div class="mb-3">
+    <label class="form-label" for="name">Name</label>
+    <input class="form-control" id="name" name="name" list="products" {{ 'required' if editing }}
+           value="{{ val('name', item.product.name if editing else '') }}" autocomplete="off">
+    {% if products %}
+    <datalist id="products">{% for p in products %}<option value="{{ p.name }}">{% endfor %}</datalist>
+    {% endif %}
+    <div class="form-text">
+      {% if editing and item.product.barcode %}Renames this product everywhere it appears (it has a barcode).
+      {% elif not editing %}Or leave it blank and enter a barcode to look the name up.{% endif %}
+    </div>
+  </div>
+
+  {% if not editing %}
+  <div class="mb-3">
+    <label class="form-label" for="barcode">Barcode <span class="text-body-secondary">(optional)</span></label>
+    <input class="form-control" id="barcode" name="barcode" inputmode="numeric" value="{{ val('barcode') }}" autocomplete="off">
+  </div>
+  {% endif %}
+
+  <div class="mb-3">
+    <label class="form-label" for="category_id">Category</label>
+    <select class="form-select" id="category_id" name="category_id">
+      <option value="">No category</option>
+      {% for c in categories %}
+        <option value="{{ c.id }}" {{ 'selected' if cur_cat == c.id|string }}>{{ c.name }}</option>
+      {% endfor %}
+      <option value="new" {{ 'selected' if cur_cat == 'new' }}>New category…</option>
+    </select>
+  </div>
+  <div class="mb-3" id="new-category-row">
+    <label class="form-label" for="new_category">New category name</label>
+    <input class="form-control" id="new_category" name="new_category" value="{{ val('new_category') }}">
+  </div>
+
+  <div class="row">
+    <div class="col-sm-5 mb-3">
+      <label class="form-label" for="use_by">Use by <span class="text-body-secondary">(optional)</span></label>
+      <input class="form-control" type="date" id="use_by" name="use_by"
+             value="{{ val('use_by', item.use_by.isoformat() if editing and item.use_by else '') }}">
+    </div>
+    <div class="col-sm-7 mb-3">
+      <label class="form-label" for="notes">Notes</label>
+      <input class="form-control" id="notes" name="notes" value="{{ val('notes', (item.notes or '') if editing else '') }}">
+    </div>
+  </div>
+
+  {% if editing %}
+  <div class="mb-3">
+    <label class="form-label" for="tag">RFID tag <span class="text-body-secondary">(optional)</span></label>
+    <input class="form-control tag" id="tag" name="tag" value="{{ val('tag', item.tag or '') }}" autocomplete="off">
+    <div class="form-text">Only needed if you stick a tag on it later, so tapping the reader takes it out.</div>
+  </div>
+  {% endif %}
+
+  <div class="d-flex flex-wrap gap-2">
+    <button class="btn btn-primary">{{ "Save" if editing else "Add" }}</button>
+    {% if not editing %}<button class="btn btn-outline-primary" name="another" value="1">Add and add another</button>{% endif %}
+    <a class="btn btn-link" href="{{ url_for('web.index') }}">Cancel</a>
+  </div>
+</form>
+
+{% if editing %}
+<div class="d-flex flex-wrap gap-2 mt-3">
+  {% if item.in_freezer %}
+  <form method="post" action="{{ url_for('web.remove_item', item_id=item.id) }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button class="btn btn-outline-primary"><i class="bi bi-box-arrow-up-right"></i> Take out</button>
+  </form>
+  {% else %}
+  <form method="post" action="{{ url_for('web.restore_item', item_id=item.id) }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="next" value="{{ url_for('web.edit_item', item_id=item.id) }}">
+    <button class="btn btn-outline-success"><i class="bi bi-arrow-counterclockwise"></i> Put back in</button>
+  </form>
+  {% endif %}
+  <form method="post" action="{{ url_for('web.delete_item', item_id=item.id) }}"
+        onsubmit="return confirm('Delete this item for good? Use Take out if you ate it.')">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button class="btn btn-outline-danger"><i class="bi bi-trash"></i> Delete</button>
+  </form>
+</div>
+{% endif %}
+{% endblock %}
+{% block scripts %}
+<script>
+  const sel = document.getElementById("category_id"), row = document.getElementById("new-category-row");
+  const sync = () => { row.hidden = sel.value !== "new"; };
+  sel.addEventListener("change", sync); sync();
+</script>
+{% endblock %}

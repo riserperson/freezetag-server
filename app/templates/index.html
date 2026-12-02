@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+  <h1 class="h3 mb-0 me-auto">In the freezer <span class="text-body-secondary fs-5">{{ total }}</span></h1>
+  <form class="d-flex" role="search">
+    <input class="form-control form-control-sm me-2" type="search" name="q" value="{{ q }}" placeholder="Search" aria-label="Search">
+  </form>
+  <a class="btn btn-warning btn-sm" href="{{ url_for('web.new_item') }}"><i class="bi bi-plus-lg"></i> Add item</a>
+</div>
+{% if overdue %}
+<div class="alert alert-warning py-2">{{ overdue }} item{{ 's' if overdue != 1 }} past the use-by date.</div>
+{% endif %}
+
+{% if not sections %}
+  <p class="text-body-secondary">{{ "Nothing matches." if q else "The freezer is empty. Tap a sticker on the reader or add an item here." }}</p>
+{% endif %}
+
+<div class="accordion" id="freezer">
+{% for name, cat_id, items in sections %}
+  {% set sid = "c" ~ (cat_id or "none") %}
+  <div class="accordion-item">
+    <h2 class="accordion-header">
+      <button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#{{ sid }}" aria-expanded="true" aria-controls="{{ sid }}">
+        {{ name }}&nbsp;<span class="badge text-bg-secondary rounded-pill">{{ items|length }}</span>
+      </button>
+    </h2>
+    <div id="{{ sid }}" class="accordion-collapse collapse show">
+      <ul class="list-group list-group-flush">
+      {% for item in items %}
+        <li class="list-group-item item-row">
+          {% if item.product.image_url %}<img src="{{ item.product.image_url }}" alt="" width="40" height="40" class="rounded object-fit-cover">{% endif %}
+          <div class="grow">
+            <div class="fw-semibold text-truncate">{{ item.product.name }}{% if item.product.brand %} <span class="fw-normal text-body-secondary">· {{ item.product.brand }}</span>{% endif %}</div>
+            <div class="small text-body-secondary">
+              Added {{ item.added_at.strftime('%b %-d, %Y') }}{% if item.added_by %} by {{ item.added_by.username }}{% endif %}
+              {% if item.use_by %} · <span class="{{ 'text-danger fw-semibold' if item.overdue }}">use by {{ item.use_by.strftime('%b %-d, %Y') }}</span>{% endif %}
+              {% if item.notes %} · {{ item.notes }}{% endif %}
+            </div>
+          </div>
+          {% include "_item_actions.html" %}
+        </li>
+      {% endfor %}
+      </ul>
+    </div>
+  </div>
+{% endfor %}
+</div>
+{% endblock %}

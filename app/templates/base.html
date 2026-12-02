@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}FreezeTag{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='vendor/bootstrap.min.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='vendor/bootstrap-icons.min.css') }}">
+  <style>
+    .item-row { display: flex; align-items: center; gap: .75rem; }
+    .item-row .grow { flex: 1; min-width: 0; }
+    .tag { font-family: ui-monospace, monospace; font-size: .8em; }
+    @media print { nav, .no-print, .alert { display: none !important; } body { background: #fff !important; } }
+  </style>
+</head>
+<body class="bg-body-tertiary">
+<nav class="navbar navbar-expand-md bg-secondary" data-bs-theme="dark">
+  <div class="container">
+    <a class="navbar-brand" href="{{ url_for('web.index') }}"><i class="bi bi-snow2"></i> FreezeTag</a>
+    {% if g.user %}
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#nav"
+            aria-controls="nav" aria-expanded="false" aria-label="Menu">
+      <span class="navbar-toggler-icon"></span>
+    </button>
+    <div class="collapse navbar-collapse" id="nav">
+      {% set ep = request.endpoint %}
+      <ul class="navbar-nav me-auto">
+        <li class="nav-item"><a class="nav-link {{ 'active' if ep == 'web.index' }}" href="{{ url_for('web.index') }}">Freezer</a></li>
+        <li class="nav-item"><a class="nav-link {{ 'active' if ep == 'web.new_item' }}" href="{{ url_for('web.new_item') }}">Add item</a></li>
+        <li class="nav-item"><a class="nav-link {{ 'active' if ep == 'web.categories' }}" href="{{ url_for('web.categories') }}">Categories</a></li>
+        <li class="nav-item"><a class="nav-link {{ 'active' if ep == 'web.history' }}" href="{{ url_for('web.history') }}">Taken out</a></li>
+        <li class="nav-item"><a class="nav-link {{ 'active' if ep == 'web.cards' }}" href="{{ url_for('web.cards') }}">Dish cards</a></li>
+      </ul>
+      <form method="post" action="{{ url_for('web.logout') }}" class="d-flex align-items-center gap-2">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <span class="navbar-text">{{ g.user.username }}</span>
+        <button class="btn btn-sm btn-outline-light">Sign out</button>
+      </form>
+    </div>
+    {% endif %}
+  </div>
+</nav>
+<main class="container py-4" style="max-width: 860px">
+  {% for category, message in get_flashed_messages(with_categories=true) %}
+    <div class="alert alert-{{ category if category != 'message' else 'info' }} alert-dismissible fade show" role="alert">
+      {{ message }}
+      <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+  {% endfor %}
+  {% block content %}{% endblock %}
+</main>
+<script src="{{ url_for('static', filename='vendor/bootstrap.bundle.min.js') }}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>
